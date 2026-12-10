@@ -1,7 +1,7 @@
 # ECAA08-Manufatura-Flexivel
 Motor computacional de supervisão, controle e diagnóstico para Célula de Manufatura Flexível - ECAA08.
 
-## Site do Projeto
+## Site que leva diretamente ao simulador da Etapa 4
 
 [SCADA-Manufatura Flexível](https://d005810.github.io/ECAA08-Manufatura-Flexivel/)
 
