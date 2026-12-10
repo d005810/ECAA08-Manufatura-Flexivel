@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCADA-Relations FMS • Célula de Manufatura Flexível • Etapa 4 (Relações)</title>
+  <link rel="icon" type="image/x-icon" href="https://transparencia.unifei.edu.br/wp-content/uploads/2023/09/cropped-simbolo_RGB-32x32.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #030812;
+      --bg-card: #081325;
+      --bg-panel: #0a1830;
+      --bg-inset: #030712;
+      --border-dim: #132742;
+      --border-glow: #0284c7;
+      --primary: #10b981;
+      --secondary: #0ea5e9;
+      --purple: #a855f7;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text-bright: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-mono: 'JetBrains Mono', monospace;
+      --font-sans: 'Inter', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-bright);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      background-image:
+        linear-gradient(rgba(14, 165, 233, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 165, 233, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #030812; }
+    ::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #0ea5e9; }
+
+    /* TOPBAR */
+    .scada-topbar {
+      background: #02060f;
+      border-bottom: 1px solid var(--border-dim);
+      padding: 0.65rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .scada-title-wrap { display: flex; align-items: center; gap: 0.85rem; }
+    .pulse-indicator {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 10px var(--primary);
+      animation: pulse 1.8s infinite;
+      flex-shrink: 0;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .scada-h1 {
+      font-size: 0.94rem; font-weight: 800; letter-spacing: 0.04em;
+      text-transform: uppercase; font-family: var(--font-mono); color: #fff;
+    }
+    .scada-sub { font-size: 0.74rem; color: var(--text-muted); font-family: var(--font-mono); }
+    .topbar-links { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; }
+    .topbar-link {
+      color: #38bdf8; text-decoration: none; font-family: var(--font-mono);
+      font-size: 0.75rem; transition: color 0.15s;
+    }
+    .topbar-link:hover { color: #fff; }
+    .badge-status {
+      background: rgba(16, 185, 129, 0.15); border: 1px solid var(--primary);
+      color: var(--primary); font-family: var(--font-mono); font-size: 0.72rem;
+      font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 4px; letter-spacing: 0.05em;
+    }
+
+    .container-wide { max-width: 1480px; margin: 0 auto; padding: 1.25rem 1.5rem 2.5rem; }
+
+    /* SCENARIO / PRESET STRIP */
+    .scenarios-strip { margin-bottom: 1rem; }
+    .strip-label {
+      font-size: 0.73rem; font-weight: 700; color: var(--warning); font-family: var(--font-mono);
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.55rem;
+      display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;
+    }
+    .scenarios-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .scenario-btn {
+      background: #061122; border: 1px solid var(--border-dim); color: #cbd5e1;
+      padding: 0.46rem 0.85rem; border-radius: 6px; font-size: 0.76rem; font-family: var(--font-mono);
+      cursor: pointer; display: flex; align-items: center; gap: 0.45rem; transition: all 0.2s;
+    }
+    .scenario-btn:hover { background: #0c1d38; border-color: var(--secondary); color: #fff; }
+    .scenario-btn.active {
+      border-color: var(--primary); background: rgba(16, 185, 129, 0.14);
+      color: #34d399; font-weight: 700; box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
+    }
+
+    /* STATUS BANNER */
+    .status-banner {
+      background: #020611; border: 1px solid var(--border-dim); border-left: 3px solid var(--secondary);
+      padding: 0.65rem 1rem; border-radius: 6px; font-family: var(--font-mono); font-size: 0.8rem;
+      color: #cbd5e1; margin-bottom: 1.15rem; display: flex; justify-content: space-between;
+      align-items: center; gap: 0.75rem; flex-wrap: wrap;
+    }
+
+    /* MAIN WORKSPACE GRID */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.48fr 1fr;
+      gap: 1.25rem;
+      align-items: start;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-panel {
+      background: var(--bg-card); border: 1px solid var(--border-dim);
+      border-radius: 10px; padding: 1.1rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 0.75rem; gap: 0.5rem; flex-wrap: wrap;
+    }
+    .hdr-text {
+      font-size: 0.8rem; font-family: var(--font-mono); font-weight: 700;
+      color: var(--secondary); text-transform: uppercase; letter-spacing: 0.04em;
+    }
+
+    /* TOOLBAR ABOVE SVG */
+    .canvas-toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.65rem;
+      background: #040b18; border: 1px solid var(--border-dim);
+      padding: 0.45rem 0.6rem; border-radius: 8px;
+    }
+    .mode-pills, .action-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .tool-btn {
+      background: #071326; border: 1px solid var(--border-dim); color: #cbd5e1;
+      padding: 0.32rem 0.62rem; border-radius: 5px; font-family: var(--font-mono);
+      font-size: 0.72rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+      display: inline-flex; align-items: center; gap: 0.3rem;
+    }
+    .tool-btn:hover { border-color: var(--secondary); color: #fff; background: #0c1d38; }
+    .tool-btn.active {
+      background: rgba(14, 165, 233, 0.2); border-color: var(--secondary); color: #38bdf8; font-weight: 700;
+    }
+    .tool-btn.warn:hover { border-color: var(--warning); color: #fbbf24; }
+    .tool-btn.danger:hover { border-color: var(--danger); color: #f87171; }
+    .tool-btn.emerald:hover { border-color: var(--primary); color: #34d399; }
+
+    /* SVG CANVAS */
+    .canvas-box {
+      background: #02050c; border: 1px solid #0f2038; border-radius: 8px;
+      position: relative; overflow: hidden; height: 485px;
+    }
+    svg.rel-svg {
+      width: 100%; height: 100%; display: block;
+      user-select: none; touch-action: none;
+    }
+
+    .edge-path {
+      fill: none; stroke: #38bdf8; stroke-width: 2.3;
+      transition: stroke 0.15s, stroke-width 0.15s, opacity 0.15s;
+    }
+    .edge-path.bidirectional { stroke: #22d3ee; }
+    .edge-path.selfloop { stroke: #10b981; }
+    .edge-path.dimmed { opacity: 0.22; }
+    .edge-path.highlighted {
+      stroke: #facc15 !important; stroke-width: 3.6 !important;
+      filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.7));
+      opacity: 1 !important;
+    }
+    .edge-path.violating {
+      stroke: #ef4444 !important; stroke-width: 3.4 !important;
+      filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.75));
+      opacity: 1 !important;
+    }
+    .edge-path.witness-missing {
+      stroke: #f59e0b !important; stroke-width: 2.6 !important;
+      stroke-dasharray: 6 4; opacity: 0.95 !important;
+    }
+    .edge-hit {
+      fill: none; stroke: transparent; stroke-width: 16; cursor: pointer;
+    }
+
+    .node-group { cursor: grab; }
+    .node-group:active { cursor: grabbing; }
+    .node-card {
+      stroke-width: 2; rx: 8; ry: 8; transition: filter 0.15s, stroke 0.15s, opacity 0.15s;
+    }
+    .node-group.dimmed { opacity: 0.35; }
+    .node-group.selected .node-card {
+      stroke: #facc15 !important; stroke-width: 3 !important;
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.65));
+    }
+    .node-group.hovered .node-card {
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65));
+    }
+    .node-tag {
+      fill: #ffffff; font-family: var(--font-mono); font-size: 10.5px;
+      font-weight: 800; text-anchor: middle; pointer-events: none;
+    }
+    .node-role {
+      fill: #cbd5e1; font-family: var(--font-sans); font-size: 8.5px;
+      font-weight: 500; text-anchor: middle; pointer-events: none;
+    }
+
+    /* FLOATING HINT & INSPECTOR UNDER CANVAS */
+    .canvas-footer-bar {
+      margin-top: 0.65rem; display: flex; justify-content: space-between;
+      align-items: center; gap: 0.75rem; flex-wrap: wrap;
+    }
+    .canvas-legend {
+      display: flex; flex-wrap: wrap; gap: 0.85rem; font-size: 0.7rem;
+      font-family: var(--font-mono); color: var(--text-muted);
+    }
+    .legend-item { display: flex; align-items: center; gap: 0.35rem; }
+    .legend-swatch { width: 11px; height: 11px; border-radius: 3px; }
+    .edge-inspector-pill {
+      font-family: var(--font-mono); font-size: 0.72rem; color: #38bdf8;
+      background: #030814; border: 1px solid var(--border-dim);
+      padding: 0.28rem 0.65rem; border-radius: 5px;
+    }
+
+    /* RIGHT SIDEBAR */
+    .sidebar-stack { display: flex; flex-direction: column; gap: 1rem; }
+
+    /* TABS FOR CRUD */
+    .crud-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-bottom: 0.75rem;
+      background: #030712; padding: 0.3rem; border-radius: 7px; border: 1px solid var(--border-dim);
+    }
+    .crud-tab {
+      background: transparent; border: none; color: var(--text-muted);
+      font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700;
+      padding: 0.42rem; border-radius: 5px; cursor: pointer; transition: all 0.15s;
+    }
+    .crud-tab.active {
+      background: #0d213f; color: #fff; border: 1px solid var(--secondary);
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+    .form-field { display: flex; flex-direction: column; gap: 0.22rem; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-lbl {
+      font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .scada-input, .scada-select {
+      background: #030814; border: 1px solid var(--border-dim); color: #f8fafc;
+      border-radius: 5px; padding: 0.42rem 0.55rem; font-family: var(--font-mono);
+      font-size: 0.75rem; outline: none; width: 100%;
+    }
+    .scada-input:focus, .scada-select:focus { border-color: var(--secondary); }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-top: 0.6rem; }
+    .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-top: 0.5rem; }
+    .btn-act {
+      padding: 0.48rem 0.55rem; border-radius: 6px; font-family: var(--font-mono);
+      font-size: 0.72rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
+      border: 1px solid transparent; transition: all 0.15s;
+    }
+    .btn-act.blue { background: #0284c7; color: #fff; }
+    .btn-act.blue:hover { background: #0369a1; }
+    .btn-act.green { background: #059669; color: #fff; }
+    .btn-act.green:hover { background: #047857; }
+    .btn-act.purple { background: #7e22ce; color: #fff; }
+    .btn-act.purple:hover { background: #6b21a8; }
+    .btn-act.amber { background: #b45309; color: #fff; }
+    .btn-act.amber:hover { background: #92400e; }
+    .btn-act.red { background: #b91c1c; color: #fff; }
+    .btn-act.red:hover { background: #991b1b; }
+    .btn-act.outline { background: #061122; border-color: var(--border-dim); color: #cbd5e1; }
+    .btn-act.outline:hover { border-color: var(--secondary); color: #fff; background: #0c1d38; }
+    .btn-act:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .node-editor-box {
+      margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--border-dim);
+    }
+
+    /* STRUCTURAL CLASSIFICATION BANNER */
+    .struct-card {
+      background: #030814; border: 1px solid var(--border-dim);
+      border-radius: 8px; padding: 0.85rem;
+    }
+    .struct-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.55rem; }
+    .struct-pill {
+      font-family: var(--font-mono); font-size: 0.72rem; font-weight: 800;
+      padding: 0.25rem 0.6rem; border-radius: 5px; border: 1px solid;
+    }
+    .struct-pill.poset { background: rgba(14, 165, 233, 0.15); border-color: #0ea5e9; color: #38bdf8; }
+    .struct-pill.total { background: rgba(16, 185, 129, 0.16); border-color: #10b981; color: #34d399; }
+    .struct-pill.equiv { background: rgba(168, 85, 247, 0.18); border-color: #a855f7; color: #d8b4fe; }
+    .struct-pill.none  { background: rgba(100, 116, 139, 0.15); border-color: #475569; color: #94a3b8; }
+    .struct-detail { font-size: 0.78rem; color: #cbd5e1; line-height: 1.5; }
+    .struct-detail code {
+      font-family: var(--font-mono); font-size: 0.72rem;
+      background: #0a1830; padding: 0.08rem 0.35rem; border-radius: 3px; color: #7dd3fc;
+    }
+
+    /* PROPERTY ANALYSIS CARDS */
+    .props-list { display: flex; flex-direction: column; gap: 0.55rem; }
+    .prop-card {
+      background: #030814; border: 1px solid var(--border-dim);
+      border-left: 3px solid #475569; border-radius: 6px; padding: 0.62rem 0.75rem;
+      transition: all 0.15s; cursor: pointer;
+    }
+    .prop-card.pass { border-left-color: var(--primary); }
+    .prop-card.fail { border-left-color: var(--danger); }
+    .prop-card:hover { background: #071225; border-color: var(--secondary); }
+    .prop-card-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+    }
+    .prop-title { font-size: 0.8rem; font-weight: 700; color: #f8fafc; }
+    .prop-formula { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
+    .prop-badge {
+      font-family: var(--font-mono); font-size: 0.68rem; font-weight: 800;
+      padding: 0.14rem 0.48rem; border-radius: 4px; flex-shrink: 0;
+    }
+    .prop-badge.pass { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .prop-badge.fail { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .prop-reason {
+      margin-top: 0.32rem; font-size: 0.73rem; color: #cbd5e1;
+      font-family: var(--font-mono); line-height: 1.42; word-break: break-word;
+    }
+
+    .bonus-props-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.55rem;
+    }
+    .mini-prop {
+      background: #030712; border: 1px solid var(--border-dim); border-radius: 6px;
+      padding: 0.42rem 0.6rem; display: flex; justify-content: space-between;
+      align-items: center; font-family: var(--font-mono); font-size: 0.7rem;
+    }
+
+    /* BOTTOM SECTION: MATRIX + FORMAL SETS */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1.25rem;
+      align-items: start;
+      margin-bottom: 1.25rem;
+    }
+    .matrix-scroll { overflow-x: auto; padding-bottom: 0.25rem; }
+    .mr-table { border-collapse: collapse; font-family: var(--font-mono); font-size: 0.72rem; margin: 0 auto; }
+    .mr-table th {
+      padding: 0.35rem 0.45rem; color: #38bdf8; font-weight: 700;
+      text-align: center; white-space: nowrap;
+    }
+    .mr-table th.row-hdr { text-align: right; padding-right: 0.6rem; color: #fbbf24; }
+    .mr-table th.col-hdr {
+      writing-mode: horizontal-tb; font-size: 0.68rem; border-bottom: 1px solid var(--border-dim);
+    }
+    .mr-cell {
+      width: 34px; height: 32px; text-align: center; vertical-align: middle;
+      border: 1px solid #132742; cursor: pointer; transition: all 0.12s;
+      font-weight: 700; user-select: none;
+    }
+    .mr-cell.val-0 { background: #030712; color: #475569; }
+    .mr-cell.val-1 { background: rgba(14, 165, 233, 0.26); color: #38bdf8; border-color: #0284c7; }
+    .mr-cell.diag.val-0 { background: #0a1120; color: #64748b; border-color: #1e3a5f; }
+    .mr-cell.diag.val-1 { background: rgba(16, 185, 129, 0.28); color: #34d399; border-color: #10b981; }
+    .mr-cell.hl-rc { box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.5); }
+    .mr-cell:hover { transform: scale(1.06); border-color: #facc15 !important; color: #fff; }
+
+    /* FORMAL SETS & METRICS */
+    .kpi-mini-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 0.75rem;
+    }
+    .kpi-mini {
+      background: #030712; border: 1px solid var(--border-dim); border-radius: 6px;
+      padding: 0.45rem 0.55rem; text-align: center;
+    }
+    .kpi-mini .lbl { font-family: var(--font-mono); font-size: 0.64rem; color: var(--text-muted); display: block; }
+    .kpi-mini .val { font-family: var(--font-mono); font-size: 1rem; font-weight: 800; color: #38bdf8; }
+
+    .formal-box {
+      background: #030712; border: 1px solid var(--border-dim); border-radius: 6px;
+      padding: 0.65rem 0.8rem; font-family: var(--font-mono); font-size: 0.74rem;
+      margin-bottom: 0.65rem; max-height: 155px; overflow-y: auto; line-height: 1.55;
+    }
+    .pair-chip {
+      display: inline-block; background: #0a1830; border: 1px solid #1e3a5f;
+      color: #7dd3fc; padding: 0.08rem 0.38rem; border-radius: 4px;
+      margin: 0.12rem; cursor: pointer; transition: all 0.12s;
+    }
+    .pair-chip.loop { border-color: #10b981; color: #34d399; }
+    .pair-chip:hover { border-color: #ef4444; color: #fca5a5; }
+
+    /* PEDAGOGICAL GUIDE */
+    .guide-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.85rem; margin-top: 0.75rem;
+    }
+    .guide-box {
+      background: #030813; border: 1px solid var(--border-dim); border-top: 2px solid var(--secondary);
+      border-radius: 6px; padding: 0.75rem 0.85rem; font-size: 0.78rem; color: #cbd5e1;
+    }
+    .guide-box h4 {
+      font-family: var(--font-mono); font-size: 0.76rem; color: #38bdf8; margin-bottom: 0.35rem;
+    }
+    .guide-box code {
+      font-family: var(--font-mono); font-size: 0.72rem; color: #e2e8f0;
+      background: #0a1830; padding: 0.08rem 0.32rem; border-radius: 3px;
+    }
+
+    /* TOAST */
+    .toast-container {
+      position: fixed; bottom: 1rem; right: 1rem; z-index: 2000;
+      display: flex; flex-direction: column; gap: 0.45rem; pointer-events: none;
+    }
+    .toast {
+      background: #081325; border: 1px solid var(--secondary); color: #f8fafc;
+      padding: 0.55rem 0.9rem; border-radius: 6px; font-family: var(--font-mono);
+      font-size: 0.74rem; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      animation: fadeIn 0.2s ease;
+    }
+    .toast.warn { border-color: var(--warning); color: #fde68a; }
+    .toast.success { border-color: var(--primary); color: #a7f3d0; }
+    .toast.error { border-color: var(--danger); color: #fecaca; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 1120px) {
+      .workspace-grid, .bottom-grid { grid-template-columns: 1fr; }
+      .guide-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .guide-grid, .kpi-mini-grid { grid-template-columns: 1fr 1fr; }
+      .canvas-box { height: 380px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- TOPBAR SCADA -->
+  <header class="scada-topbar">
+    <div class="scada-title-wrap">
+      <div class="pulse-indicator"></div>
+      <div>
+        <div class="scada-h1">SCADA-RELATIONS: CÉLULA FMS • RELAÇÕES BINÁRIAS, ORDENS &amp; EQUIVALÊNCIA</div>
+        <div class="scada-sub">Motor Formal Etapa 4 • Esteira Seletora de Peças • CLP S7-1500 &amp; Tags ISA-5.1</div>
+      </div>
+    </div>
+    <div class="topbar-links">
+      <a href="../index.html" class="topbar-link">[⬅ Etapa 3: Árvores]</a>
+      <a href="../doc/etapa-02-grafos.html" class="topbar-link">[Etapa 2: Grafos]</a>
+      <a href="https://github.com/d005810/ECAA08-Manufatura-Flexivel" target="_blank" class="topbar-link" style="color:#94a3b8;">[GitHub Repo]</a>
+      <span class="badge-status">● ONLINE • MÓDULO 4 ATIVO</span>
+    </div>
+  </header>
+
+  <main class="container-wide">
+
+    <!-- PRESETS DA CÉLULA FMS -->
+    <section class="scenarios-strip">
+      <div class="strip-label">⚡ CENÁRIOS DA CÉLULA DE MANUFATURA FLEXÍVEL (FMS) — ALTERNE OU EDITE LIVREMENTE O GRAFO:</div>
+      <div class="scenarios-grid" id="presets-bar">
+        <button class="scenario-btn active" data-preset="fms_default" onclick="window.loadPreset('fms_default')">🏭 Padrão FMS: Fluxo &amp; Estados da Esteira</button>
+        <button class="scenario-btn" data-preset="partial_order" onclick="window.loadPreset('partial_order')">🪜 Ordem Parcial (Poset): Precedência na Triagem</button>
+        <button class="scenario-btn" data-preset="total_order" onclick="window.loadPreset('total_order')">📏 Ordem Total: Cadeia de Prioridade &amp; Segurança</button>
+        <button class="scenario-btn" data-preset="equivalence" onclick="window.loadPreset('equivalence')">⚖️ Relação de Equivalência: Setores ISA-5.1 (100/200/300)</button>
+        <button class="scenario-btn" data-preset="audit_fault" onclick="window.loadPreset('audit_fault')">🧪 Diagnóstico: Violação de Propriedades (Prática)</button>
+      </div>
+    </section>
+
+    <!-- BANNER DE STATUS -->
+    <div class="status-banner" id="status-banner">
+      <span id="status-banner-text">Cenário padrão da Célula FMS carregado. Clique em dois vértices para criar/remover uma aresta direcionada ou clique 2× no mesmo vértice para auto-laço.</span>
+      <span id="selection-badge" style="color:#38bdf8; font-weight:700;">Modo: Conectar / Arrastar</span>
+    </div>
+
+    <!-- WORKSPACE PRINCIPAL: GRAFO INTERATIVO + EDITOR & ANÁLISE -->
+    <div class="workspace-grid">
+
+      <!-- COLUNA ESQUERDA: GRAFO INTERATIVO SVG -->
+      <section class="card-panel">
+        <div class="panel-hdr">
+          <span class="hdr-text" id="canvas-title">🗺️ DÍGRAFO DA RELAÇÃO R ⊆ A × A NA ESTEIRA SELETORA</span>
+          <span style="font-size:0.72rem; color:var(--text-muted); font-family:var(--font-mono);" id="canvas-hint">Arraste nós • Clique origem → destino • 2× no mesmo nó = auto-laço</span>
+        </div>
+
+        <div class="canvas-toolbar">
+          <div class="mode-pills">
+            <button class="tool-btn active" id="mode-connect" onclick="window.setInteractionMode('connect')">🔗 Conectar / Arrastar</button>
+            <button class="tool-btn" id="mode-add-node" onclick="window.setInteractionMode('add_node')">➕ Novo Nó no Canvas</button>
+            <button class="tool-btn" id="mode-inspect" onclick="window.setInteractionMode('inspect')">🎯 Selecionar / Editar</button>
+          </div>
+          <div class="action-pills">
+            <button class="tool-btn" onclick="window.autoLayout()" title="Organizar nós automaticamente">📐 Auto-Organizar</button>
+            <button class="tool-btn emerald" onclick="window.resetToDefault()" title="Voltar ao cenário padrão da FMS">↺ Resetar FMS</button>
+            <button class="tool-btn warn" onclick="window.clearEdges()" title="Remover apenas as arestas">🧹 Limpar Arestas</button>
+            <button class="tool-btn danger" onclick="window.clearAll()" title="Limpar vértices e arestas">🗑️ Limpar Tudo</button>
+          </div>
+        </div>
+
+        <div class="canvas-box" id="canvas-box">
+          <svg class="rel-svg" viewBox="0 0 880 470" id="rel-svg">
+            <defs>
+              <pattern id="scada-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(14, 165, 233, 0.08)" stroke-width="1" />
+              </pattern>
+              <marker id="arr-normal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#38bdf8" />
+              </marker>
+              <marker id="arr-bi" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#22d3ee" />
+              </marker>
+              <marker id="arr-loop" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10b981" />
+              </marker>
+              <marker id="arr-hl" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#facc15" />
+              </marker>
+              <marker id="arr-viol" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#ef4444" />
+              </marker>
+              <marker id="arr-miss" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f59e0b" />
+              </marker>
+            </defs>
+            <g id="svg-grid-bg">
+              <rect width="880" height="470" fill="url(#scada-grid)" />
+            </g>
+            <g id="svg-witness-layer"></g>
+            <g id="svg-edges-layer"></g>
+            <g id="svg-nodes-layer"></g>
+          </svg>
+        </div>
+
+        <div class="canvas-footer-bar">
+          <div class="canvas-legend">
+            <div class="legend-item"><div class="legend-swatch" style="background:#38bdf8;"></div> Aresta Direcionada (u, v)</div>
+            <div class="legend-item"><div class="legend-swatch" style="background:#22d3ee;"></div> Par Bidirecional (u ↔ v)</div>
+            <div class="legend-item"><div class="legend-swatch" style="background:#10b981;"></div> Auto-laço (u, u)</div>
+            <div class="legend-item"><div class="legend-swatch" style="border:1px dashed #f59e0b;"></div> Par Faltante (Inspeção)</div>
+            <div class="legend-item"><div class="legend-swatch" style="background:#ef4444;"></div> Violação / Emergência</div>
+          </div>
+          <div class="edge-inspector-pill" id="edge-inspector-pill">Passe o mouse ou clique em um nó / aresta</div>
+        </div>
+      </section>
+
+      <!-- COLUNA DIREITA: INCLUSÃO DINÂMICA + ANÁLISE MATEMÁTICA EM TEMPO REAL -->
+      <aside class="sidebar-stack">
+
+        <!-- CARD 1: EDITOR DINÂMICO DE VÉRTICES E ARESTAS -->
+        <section class="card-panel">
+          <div class="panel-hdr">
+            <span class="hdr-text">🎛️ INCLUSÃO &amp; EDIÇÃO DINÂMICA (V e R)</span>
+            <span style="font-family:var(--font-mono); font-size:0.7rem; color:#64748b;" id="crud-count-lbl">9 nós • 14 arestas</span>
+          </div>
+
+          <div class="crud-tabs">
+            <button class="crud-tab active" id="tab-edges-btn" onclick="window.switchCrudTab('edges')">🔗 Arestas &amp; Fechos</button>
+            <button class="crud-tab" id="tab-nodes-btn" onclick="window.switchCrudTab('nodes')">📦 Vértices (Equipamentos)</button>
+          </div>
+
+          <!-- PAINEL ARESTAS -->
+          <div id="crud-panel-edges">
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="form-lbl" for="sel-edge-from">Origem (u)</label>
+                <select id="sel-edge-from" class="scada-select"></select>
+              </div>
+              <div class="form-field">
+                <label class="form-lbl" for="sel-edge-to">Destino (v)</label>
+                <select id="sel-edge-to" class="scada-select"></select>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn-act blue" onclick="window.addEdgeFromForm()">➕ Adicionar (u → v)</button>
+              <button class="btn-act outline" onclick="window.removeEdgeFromForm()">➖ Remover (u → v)</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn-act purple" onclick="window.addBidirectionalFromForm()">🔁 Par Bidirecional (u ↔ v)</button>
+              <button class="btn-act green" onclick="window.addSelfLoopFromForm()">🔄 Auto-Laço (u → u)</button>
+            </div>
+            <div style="margin-top:0.65rem; padding-top:0.55rem; border-top:1px dashed var(--border-dim);">
+              <div class="form-lbl" style="margin-bottom:0.35rem;">Aplicar Fechos Matemáticos Instantâneos:</div>
+              <div class="btn-row-3">
+                <button class="btn-act outline" onclick="window.applyClosure('reflexive')" title="Adiciona (a,a) para todo a ∈ A">+ Reflexivo</button>
+                <button class="btn-act outline" onclick="window.applyClosure('symmetric')" title="Adiciona (b,a) sempre que (a,b) ∈ R">+ Simétrico</button>
+                <button class="btn-act outline" onclick="window.applyClosure('transitive')" title="Algoritmo de Warshall">+ Transitivo</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PAINEL VÉRTICES -->
+          <div id="crud-panel-nodes" style="display:none;">
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="form-lbl" for="inp-node-tag">Tag ISA-5.1 / ID</label>
+                <input type="text" id="inp-node-tag" class="scada-input" placeholder="Ex: SENS-204" maxlength="14" />
+              </div>
+              <div class="form-field">
+                <label class="form-lbl" for="sel-node-cat">Categoria / Setor</label>
+                <select id="sel-node-cat" class="scada-select">
+                  <option value="infeed">Alimentação (Setor 100)</option>
+                  <option value="transport">Esteira / Transporte</option>
+                  <option value="sensor" selected>Sensor / Inspeção (Setor 200)</option>
+                  <option value="actuator">Atuador / Pistão Desviador</option>
+                  <option value="output">Canaleta / Caixa Lote (Setor 300)</option>
+                  <option value="danger">Descarte / Segurança / E-STOP</option>
+                </select>
+              </div>
+              <div class="form-field full">
+                <label class="form-lbl" for="inp-node-role">Descrição Operacional</label>
+                <input type="text" id="inp-node-role" class="scada-input" placeholder="Ex: Sensor Indutivo Metais" maxlength="28" />
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn-act green" onclick="window.addNodeFromForm()" style="grid-column:1 / -1;">➕ Adicionar Vértice ao Grafo</button>
+            </div>
+
+            <!-- EDITOR DO NÓ SELECIONADO -->
+            <div class="node-editor-box" id="selected-node-editor">
+              <div class="form-lbl" style="margin-bottom:0.35rem; color:#fbbf24;">
+                Vértice Selecionado: <span id="edit-node-title">Nenhum (clique em um nó no grafo)</span>
+              </div>
+              <div class="form-grid">
+                <div class="form-field">
+                  <input type="text" id="edit-node-tag" class="scada-input" placeholder="Tag" maxlength="14" disabled />
+                </div>
+                <div class="form-field">
+                  <select id="edit-node-cat" class="scada-select" disabled>
+                    <option value="infeed">Alimentação</option>
+                    <option value="transport">Transporte</option>
+                    <option value="sensor">Sensor / Inspeção</option>
+                    <option value="actuator">Atuador / Desvio</option>
+                    <option value="output">Canaleta / Saída</option>
+                    <option value="danger">Descarte / Emergência</option>
+                  </select>
+                </div>
+                <div class="form-field full">
+                  <input type="text" id="edit-node-role" class="scada-input" placeholder="Descrição" maxlength="28" disabled />
+                </div>
+              </div>
+              <div class="btn-row">
+                <button class="btn-act blue" id="btn-save-node" onclick="window.saveSelectedNode()" disabled>💾 Salvar Edição</button>
+                <button class="btn-act red" id="btn-del-node" onclick="window.deleteSelectedNode()" disabled>🗑️ Remover Vértice</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARD 2: CLASSIFICAÇÃO ESTRUTURAL -->
+        <section class="card-panel">
+          <div class="panel-hdr">
+            <span class="hdr-text">🏛️ CLASSIFICAÇÃO ESTRUTURAL DA RELAÇÃO</span>
+            <span style="font-family:var(--font-mono); font-size:0.68rem; color:#64748b;" id="eval-time-lbl">0.02 ms</span>
+          </div>
+          <div class="struct-card">
+            <div class="struct-badges" id="struct-badges"></div>
+            <div class="struct-detail" id="struct-detail">Analisando estrutura...</div>
+          </div>
+        </section>
+
+        <!-- CARD 3: VERIFICAÇÃO EM TEMPO REAL DAS PROPRIEDADES -->
+        <section class="card-panel">
+          <div class="panel-hdr">
+            <span class="hdr-text">🔬 PROPRIEDADES DA RELAÇÃO (TEMPO REAL)</span>
+            <span style="font-family:var(--font-mono); font-size:0.68rem; color:#94a3b8;">Passe o mouse para destacar testemunhas</span>
+          </div>
+          <div class="props-list" id="props-list"></div>
+          <div class="bonus-props-row" id="bonus-props-row"></div>
+        </section>
+
+      </aside>
+    </div>
+
+    <!-- SEÇÃO INFERIOR: MATRIZ M_R INTERATIVA + CONJUNTOS FORMAIS -->
+    <div class="bottom-grid">
+
+      <!-- MATRIZ BOOLEANA M_R -->
+      <section class="card-panel">
+        <div class="panel-hdr">
+          <span class="hdr-text">🧮 MATRIZ DE ADJACÊNCIA / RELAÇÃO M<sub>R</sub> (INTERATIVA &amp; SINCRONIZADA)</span>
+          <span style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">Clique em qualquer célula (i, j) para alternar 0 ↔ 1</span>
+        </div>
+        <div class="matrix-scroll" id="matrix-container"></div>
+        <div style="margin-top:0.6rem; display:flex; flex-wrap:wrap; gap:1rem; font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">
+          <span>🟩 Diagonal (i, i) = 1: Auto-laço (Reflexividade)</span>
+          <span>🟦 Célula (i, j) = 1: Aresta i → j ∈ R</span>
+          <span>📐 Simetria: M<sub>R</sub> = M<sub>R</sub><sup>T</sup></span>
+        </div>
+      </section>
+
+      <!-- NOTAÇÃO FORMAL DE CONJUNTOS & MÉTRICAS -->
+      <section class="card-panel">
+        <div class="panel-hdr">
+          <span class="hdr-text">📐 NOTAÇÃO FORMAL (A, R) &amp; TELEMETRIA</span>
+          <span style="font-family:var(--font-mono); font-size:0.7rem; color:#64748b;">Clique em (u, v) para remover</span>
+        </div>
+
+        <div class="kpi-mini-grid">
+          <div class="kpi-mini"><span class="lbl">|A| Vértices</span><span class="val" id="kpi-n">0</span></div>
+          <div class="kpi-mini"><span class="lbl">|R| Pares</span><span class="val" id="kpi-m" style="color:var(--primary);">0</span></div>
+          <div class="kpi-mini"><span class="lbl">Auto-laços</span><span class="val" id="kpi-loops" style="color:#34d399;">0</span></div>
+          <div class="kpi-mini"><span class="lbl">Densidade</span><span class="val" id="kpi-dens" style="color:#fbbf24;">0%</span></div>
+        </div>
+
+        <div class="formal-box">
+          <div style="margin-bottom:0.45rem;">
+            <strong style="color:#fbbf24;">A = </strong>
+            <span id="formal-set-a" style="color:#e2e8f0;">∅</span>
+          </div>
+          <div>
+            <strong style="color:#38bdf8;">R = </strong>
+            <span id="formal-set-r">∅</span>
+          </div>
+        </div>
+
+        <div style="font-family:var(--font-mono); font-size:0.71rem; color:#94a3b8;" id="tags-summary-bar">
+          Setores mapeados: Setor 100 (Infeed) • Setor 200 (Inspeção/Desvio) • Setor 300 (Lotes/Segurança).
+        </div>
+      </section>
+
+    </div>
+
+    <!-- GUIA RÁPIDO DE FUNDAMENTOS MATEMÁTICOS NA CÉLULA FMS -->
+    <section class="card-panel">
+      <div class="panel-hdr" style="margin-bottom:0.35rem;">
+        <span class="hdr-text">📘 REFERÊNCIA FORMAL: TEORIA DAS RELAÇÕES APLICADA À MANUFATURA FLEXÍVEL</span>
+        <span style="font-family:var(--font-mono); font-size:0.7rem; color:#64748b;">Critérios Matemáticos de Auditoria em Tempo Real</span>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-box">
+          <h4>1. Reflexiva &amp; Auto-laços</h4>
+          <code>∀a ∈ A, (a, a) ∈ R</code>. Na matriz <code>M<sub>R</sub></code>, toda a diagonal principal vale <code>1</code>. Em processos, modela estados com auto-retenção (ex.: esteira em regime contínuo ou emergência travada até reset).
+        </div>
+        <div class="guide-box" style="border-top-color:#22d3ee;">
+          <h4>2. Simétrica vs. Antissimétrica</h4>
+          <strong>Simétrica:</strong> <code>(a,b) ∈ R ⇒ (b,a) ∈ R</code> (<code>M<sub>R</sub> = M<sub>R</sub><sup>T</sup></code>).<br>
+          <strong>Antissimétrica:</strong> <code>(a,b)∈R ∧ (b,a)∈R ⇒ a=b</code>. Auto-laços são permitidos, mas fluxos bidirecionais entre equipamentos distintos são proibidos.
+        </div>
+        <div class="guide-box" style="border-top-color:#10b981;">
+          <h4>3. Transitiva &amp; Ordens (Poset/Total)</h4>
+          <strong>Transitiva:</strong> <code>(a,b) ∧ (b,c) ⇒ (a,c) ∈ R</code>.<br>
+          <strong>Ordem Parcial:</strong> Reflexiva + Antissimétrica + Transitiva.<br>
+          <strong>Ordem Total:</strong> Ordem Parcial onde <code>∀a,b ∈ A, (a,b)∈R ∨ (b,a)∈R</code>.
+        </div>
+        <div class="guide-box" style="border-top-color:#a855f7;">
+          <h4>4. Relação de Equivalência</h4>
+          Reflexiva + Simétrica + Transitiva. Particiona o conjunto <code>A</code> em <strong>Classes de Equivalência</strong> disjuntas <code>[a]<sub>R</sub></code>, útil para agrupar equipamentos por setor ISA-5.1 ou zona de intertravamento.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. CONFIGURAÇÃO VISUAL DAS CATEGORIAS DA CÉLULA FMS
+         ===================================================================== */
+      const CATEGORY_STYLE = {
+        infeed:    { fill: "#191033", stroke: "#a855f7", label: "Alimentação" },
+        transport: { fill: "#0b223f", stroke: "#0ea5e9", label: "Transporte" },
+        sensor:    { fill: "#0a273b", stroke: "#38bdf8", label: "Sensor / Inspeção" },
+        actuator:  { fill: "#1b1d0a", stroke: "#f59e0b", label: "Atuador / Desvio" },
+        output:    { fill: "#07261a", stroke: "#10b981", label: "Canaleta / Lote" },
+        danger:    { fill: "#2c0b0e", stroke: "#ef4444", label: "Descarte / Segurança" }
+      };
+
+      const EDGE_DELIM = "|||";
+      const edgeKey = (u, v) => `${u}${EDGE_DELIM}${v}`;
+      const parseEdgeKey = (k) => k.split(EDGE_DELIM);
+
+      /* =====================================================================
+         2. PRESETS FIÉIS AO PROCESSO DE MANUFATURA FLEXÍVEL (ESTEIRA SELETORA)
+         ===================================================================== */
+      function buildPresets() {
+        return {
+          fms_default: {
+            title: "Padrão FMS: Fluxo Físico, Desvios & Estados da Esteira",
+            banner: "Cenário padrão da Célula FMS carregado: SILO-100 → M-101 → INSP-200 → DIV-201..203 → Canaletas/Descarte + Trip ESD-301.",
+            nodes: [
+              { id: "n1", tag: "SILO-100",    role: "Alimentador XV-101",    cat: "infeed",    x: 92,  y: 120 },
+              { id: "n2", tag: "M-101",       role: "Esteira Principal",     cat: "transport", x: 255, y: 120 },
+              { id: "n3", tag: "INSP-200",    role: "Túnel Óptico ZS/AS",    cat: "sensor",    x: 430, y: 120 },
+              { id: "n4", tag: "DIV-201",     role: "Pistão 1 (XV-201)",     cat: "actuator",  x: 600, y: 95  },
+              { id: "n5", tag: "DIV-202",     role: "Pistão 2 (XV-202)",     cat: "actuator",  x: 600, y: 225 },
+              { id: "n6", tag: "DIV-203",     role: "Pistão 3 (XV-203)",     cat: "actuator",  x: 600, y: 360 },
+              { id: "n7", tag: "CX-301..303", role: "Canaletas US-301..303", cat: "output",    x: 785, y: 175 },
+              { id: "n8", tag: "DESC-304",    role: "Calha de Descarte",     cat: "danger",    x: 785, y: 360 },
+              { id: "n9", tag: "ESD-301",     role: "Emergência HS-301",     cat: "danger",    x: 255, y: 345 }
+            ],
+            edges: [
+              ["n1", "n2"], // SILO -> M-101
+              ["n2", "n3"], // M-101 -> INSP-200
+              ["n3", "n4"], // INSP-200 -> DIV-201
+              ["n4", "n5"], // DIV-201 -> DIV-202
+              ["n5", "n6"], // DIV-202 -> DIV-203
+              ["n4", "n7"], // DIV-201 -> CX-301..303
+              ["n5", "n7"], // DIV-202 -> CX-301..303
+              ["n6", "n7"], // DIV-203 -> CX-301..303
+              ["n6", "n8"], // DIV-203 -> DESC-304
+              ["n2", "n9"], // M-101 -> ESD-301 (Sobrecarga/E-Stop)
+              ["n3", "n9"], // INSP-200 -> ESD-301 (Falha sensor)
+              ["n9", "n1"], // ESD-301 -> SILO-100 (Reset operacional)
+              ["n2", "n2"], // Auto-laço: Esteira em regime contínuo
+              ["n9", "n9"]  // Auto-laço: Retenção de emergência até reset
+            ]
+          },
+
+          partial_order: {
+            title: "Ordem Parcial (Poset): Precedência de Etapas na Triagem",
+            banner: "Ordem Parcial (u ⪯ v): Reflexiva, Antissimétrica e Transitiva. Ramos paralelos CX-301 e CX-302 são incomparáveis (não é Ordem Total).",
+            nodes: [
+              { id: "p1", tag: "SILO-100", role: "Infeed XV-101",    cat: "infeed",    x: 92,  y: 235 },
+              { id: "p2", tag: "M-101",    role: "Esteira Princ.",  cat: "transport", x: 235, y: 112 },
+              { id: "p3", tag: "INSP-200", role: "Túnel ZS/AS",     cat: "sensor",    x: 375, y: 295 },
+              { id: "p4", tag: "DIV-201",  role: "Pistão XV-201",   cat: "actuator",  x: 530, y: 165 },
+              { id: "p5", tag: "DIV-202",  role: "Pistão XV-202",   cat: "actuator",  x: 545, y: 355 },
+              { id: "p6", tag: "CX-301",   role: "Lote Vermelho",   cat: "output",    x: 755, y: 115 },
+              { id: "p7", tag: "CX-302",   role: "Lote Verde",      cat: "output",    x: 755, y: 355 }
+            ],
+            edges: (() => {
+              // Fecho reflexivo e transitivo do DAG: p1->p2->p3->p4->p6 e p4->p5->p7
+              const adj = {
+                p1: ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
+                p2: ["p2", "p3", "p4", "p5", "p6", "p7"],
+                p3: ["p3", "p4", "p5", "p6", "p7"],
+                p4: ["p4", "p5", "p6", "p7"],
+                p5: ["p5", "p7"],
+                p6: ["p6"],
+                p7: ["p7"]
+              };
+              const out = [];
+              Object.entries(adj).forEach(([u, list]) => list.forEach(v => out.push([u, v])));
+              return out;
+            })()
+          },
+
+          total_order: {
+            title: "Ordem Total (Cadeia Linear): Hierarquia de Permissivos & Ciclo",
+            banner: "Ordem Total: Todos os pares são comparáveis (∀a,b ∈ A, a⪯b ou b⪯a). Cadeia linear completa do CLP S7-1500.",
+            nodes: [
+              { id: "t1", tag: "ESD-301",  role: "1º Segurança HS-301", cat: "danger",    x: 165, y: 145 },
+              { id: "t2", tag: "SILO-100", role: "2º Infeed XV-101",    cat: "infeed",    x: 440, y: 92  },
+              { id: "t3", tag: "M-101",    role: "3º Esteira Princ.",   cat: "transport", x: 715, y: 145 },
+              { id: "t4", tag: "INSP-200", role: "4º Túnel ZS/AS",      cat: "sensor",    x: 715, y: 335 },
+              { id: "t5", tag: "DIV-201",  role: "5º Pistão XV-201",    cat: "actuator",  x: 440, y: 395 },
+              { id: "t6", tag: "CX-301",   role: "6º Lote US-301",      cat: "output",    x: 165, y: 335 }
+            ],
+            edges: (() => {
+              const ids = ["t1", "t2", "t3", "t4", "t5", "t6"];
+              const out = [];
+              for (let i = 0; i < ids.length; i++) {
+                for (let j = i; j < ids.length; j++) out.push([ids[i], ids[j]]);
+              }
+              return out;
+            })()
+          },
+
+          equivalence: {
+            title: "Relação de Equivalência: Partição por Setores ISA-5.1 (100 / 200 / 300)",
+            banner: "Relação de Equivalência: Reflexiva, Simétrica e Transitiva. Particiona a planta nos 3 setores de intertravamento elétrico.",
+            nodes: [
+              { id: "e1", tag: "SILO-100", role: "Setor 100: Infeed",     cat: "infeed",    x: 165, y: 145 },
+              { id: "e2", tag: "M-101",    role: "Setor 100: Transporte", cat: "transport", x: 165, y: 325 },
+              { id: "e3", tag: "INSP-200", role: "Setor 200: Inspeção",   cat: "sensor",    x: 440, y: 105 },
+              { id: "e4", tag: "DIV-201",  role: "Setor 200: Desvio 1",   cat: "actuator",  x: 365, y: 315 },
+              { id: "e5", tag: "DIV-202",  role: "Setor 200: Desvio 2",   cat: "actuator",  x: 525, y: 315 },
+              { id: "e6", tag: "CX-301",   role: "Setor 300: Lote 1",     cat: "output",    x: 725, y: 145 },
+              { id: "e7", tag: "ESD-301",  role: "Setor 300: Segurança",  cat: "danger",    x: 725, y: 325 }
+            ],
+            edges: (() => {
+              const classes = [
+                ["e1", "e2"],
+                ["e3", "e4", "e5"],
+                ["e6", "e7"]
+              ];
+              const out = [];
+              classes.forEach(cls => {
+                cls.forEach(u => cls.forEach(v => out.push([u, v])));
+              });
+              return out;
+            })()
+          },
+
+          audit_fault: {
+            title: "Diagnóstico de Falhas: Quebra de Reflexividade, Simetria e Transitividade",
+            banner: "Cenário didático com defeitos propositais: inspecione os pares faltantes no painel direito ou aplique os Fechos para corrigir.",
+            nodes: [
+              { id: "a1", tag: "SILO-100", role: "Alimentador",     cat: "infeed",    x: 130, y: 235 },
+              { id: "a2", tag: "M-101",    role: "Esteira Princ.",  cat: "transport", x: 310, y: 115 },
+              { id: "a3", tag: "INSP-200", role: "Túnel Óptico",    cat: "sensor",    x: 520, y: 115 },
+              { id: "a4", tag: "DIV-201",  role: "Desvio XV-201",   cat: "actuator",  x: 710, y: 235 },
+              { id: "a5", tag: "DIV-202",  role: "Desvio XV-202",   cat: "actuator",  x: 520, y: 360 },
+              { id: "a6", tag: "CX-301",   role: "Canaleta 1",      cat: "output",    x: 310, y: 360 }
+            ],
+            edges: [
+              ["a1", "a1"], ["a2", "a2"], ["a4", "a4"], ["a5", "a5"], ["a6", "a6"], // Falta laço (a3, a3)!
+              ["a1", "a2"],
+              ["a2", "a3"], // Caminho a1->a2->a3 sem atalho (a1, a3)
+              ["a4", "a5"], ["a5", "a4"], // Bidirecional entre distintos (quebra antissimetria)
+              ["a5", "a6"]  // Unidirecional (quebra simetria)
+            ]
+          }
+        };
+      }
+
+      const PRESETS = buildPresets();
+
+      /* =====================================================================
+         3. ESTADO REATIVO DA APLICAÇÃO
+         ===================================================================== */
+      const state = {
+        currentPreset: "fms_default",
+        interactionMode: "connect", // 'connect' | 'add_node' | 'inspect'
+        crudTab: "edges",           // 'edges' | 'nodes'
+        nodes: [],
+        edges: new Set(),           // strings "id1|||id2"
+        nextIdCounter: 100,
+        originNodeId: null,         // origem pendente para conectar
+        selectedNodeId: null,       // nó selecionado para edição
+        hoverNodeId: null,
+        hoverEdgeKey: null,
+        hoverCell: null,            // { u, v }
+        witnessOverlay: null,       // { missing: [[u,v]], violating: [[u,v]] }
+        drag: {
+          active: false,
+          nodeId: null,
+          startClientX: 0,
+          startClientY: 0,
+          offsetX: 0,
+          offsetY: 0,
+          moved: false
+        }
+      };
+
+      let lastAnalysis = null;
+
+      /* =====================================================================
+         4. UTILITÁRIOS DE UI & TOASTS
+         ===================================================================== */
+      function showToast(msg, type = "info") {
+        const container = document.getElementById("toast-container");
+        if (!container) return;
+        const el = document.createElement("div");
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.2s";
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function setBanner(msg) {
+        const el = document.getElementById("status-banner-text");
+        if (el) el.textContent = msg;
+      }
+
+      function nodeById(id) {
+        return state.nodes.find(n => n.id === id) || null;
+      }
+
+      function tagOf(id) {
+        const n = nodeById(id);
+        return n ? n.tag : id;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      /* =====================================================================
+         5. MOTOR MATEMÁTICO DE RELAÇÕES BINÁRIAS (EM TEMPO REAL)
+         ===================================================================== */
+      function analyzeRelation(nodes, edgesSet) {
+        const t0 = performance.now();
+        const n = nodes.length;
+        const ids = nodes.map(nd => nd.id);
+        const has = (u, v) => edgesSet.has(edgeKey(u, v));
+
+        const missingLoops = [];
+        const presentLoops = [];
+        for (const id of ids) {
+          if (has(id, id)) presentLoops.push(id);
+          else missingLoops.push(id);
+        }
+        const reflexive = n > 0 ? missingLoops.length === 0 : false;
+        const irreflexive = n > 0 ? presentLoops.length === 0 : false;
+
+        // Simetria & Antissimetria
+        const missingSym = []; // { u, v } onde (u,v) existe mas (v,u) falta
+        const antiViolations = []; // { u, v } com u < v onde ambos existem
+        const checkedPairs = new Set();
+
+        for (const k of edgesSet) {
+          const [u, v] = parseEdgeKey(k);
+          if (u === v) continue;
+          if (!has(v, u)) {
+            missingSym.push({ u, v });
+          } else {
+            const pairId = u < v ? `${u}::${v}` : `${v}::${u}`;
+            if (!checkedPairs.has(pairId)) {
+              checkedPairs.add(pairId);
+              antiViolations.push({ u: u < v ? u : v, v: u < v ? v : u });
+            }
+          }
+        }
+        const symmetric = missingSym.length === 0;
+        const antisymmetric = antiViolations.length === 0;
+        const asymmetric = antisymmetric && irreflexive;
+
+        // Transitividade
+        const missingTrans = []; // { u, mid, v }
+        const missingTransSeen = new Set();
+        for (const u of ids) {
+          for (const mid of ids) {
+            if (!has(u, mid)) continue;
+            for (const v of ids) {
+              if (has(mid, v) && !has(u, v)) {
+                const sig = `${u}::${mid}::${v}`;
+                if (!missingTransSeen.has(sig)) {
+                  missingTransSeen.add(sig);
+                  missingTrans.push({ u, mid, v });
+                }
+              }
+            }
+          }
+        }
+        const transitive = missingTrans.length === 0;
+
+        // Classificações Estruturais
+        const isEquivalence = n > 0 && reflexive && symmetric && transitive;
+        const isPartialOrder = n > 0 && reflexive && antisymmetric && transitive;
+
+        // Comparabilidade para Ordem Total
+        const incomparablePairs = [];
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const a = ids[i], b = ids[j];
+            if (!has(a, b) && !has(b, a)) {
+              incomparablePairs.push([a, b]);
+            }
+          }
+        }
+        const isTotalOrder = isPartialOrder && incomparablePairs.length === 0;
+
+        // Classes de Equivalência (se equivalência)
+        const eqClasses = [];
+        if (isEquivalence) {
+          const visited = new Set();
+          for (const a of ids) {
+            if (visited.has(a)) continue;
+            const cls = ids.filter(b => has(a, b));
+            cls.forEach(x => visited.add(x));
+            eqClasses.push(cls);
+          }
+        }
+
+        // Elementos Minimais, Maximais & Cadeia Total (se Poset)
+        let minimals = [];
+        let maximals = [];
+        let totalChain = [];
+        if (isPartialOrder) {
+          minimals = ids.filter(x => !ids.some(y => y !== x && has(y, x)));
+          maximals = ids.filter(x => !ids.some(y => y !== x && has(x, y)));
+          if (isTotalOrder) {
+            totalChain = [...ids].sort((a, b) => (a === b ? 0 : has(a, b) ? -1 : 1));
+          }
+        }
+
+        const dt = (performance.now() - t0).toFixed(2);
+
+        return {
+          n,
+          reflexive,
+          irreflexive,
+          symmetric,
+          antisymmetric,
+          asymmetric,
+          transitive,
+          missingLoops,
+          presentLoops,
+          missingSym,
+          antiViolations,
+          missingTrans,
+          isEquivalence,
+          isPartialOrder,
+          isTotalOrder,
+          incomparablePairs,
+          eqClasses,
+          minimals,
+          maximals,
+          totalChain,
+          elapsedMs: dt
+        };
+      }
+
+      /* =====================================================================
+         6. GEOMETRIA DE ARESTAS E AUTO-LAÇOS NO SVG (ALTA LEGIBILIDADE)
+         ===================================================================== */
+      const NODE_W = 108;
+      const NODE_H = 44;
+
+      function intersectRectBorder(cx, cy, w, h, targetX, targetY) {
+        const dx = targetX - cx;
+        const dy = targetY - cy;
+        if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return { x: cx, y: cy };
+        const hw = w / 2 + 2;
+        const hh = h / 2 + 2;
+        const tx = Math.abs(dx) > 0.001 ? hw / Math.abs(dx) : Infinity;
+        const ty = Math.abs(dy) > 0.001 ? hh / Math.abs(dy) : Infinity;
+        const t = Math.min(tx, ty);
+        return { x: cx + dx * t, y: cy + dy * t };
+      }
+
+      function computeEdgeGeometry(uNode, vNode, isBidirectional) {
+        if (uNode.id === vNode.id) {
+          // Auto-laço saindo no topo (ou abaixo se o nó estiver perto da borda superior)
+          const cx = uNode.x;
+          const cy = uNode.y;
+          const flipDown = cy < 95;
+          const dir = flipDown ? 1 : -1;
+          const edgeY = cy + dir * (NODE_H / 2);
+          const sx = cx - 14;
+          const sy = edgeY + dir * 1;
+          const ex = cx + 16;
+          const ey = edgeY + dir * 3;
+          const c1x = cx - 34;
+          const c1y = edgeY + dir * 52;
+          const c2x = cx + 36;
+          const c2y = edgeY + dir * 52;
+          const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+          return { d, lx: cx, ly: edgeY + dir * 44, isLoop: true };
+        }
+
+        const dx = vNode.x - uNode.x;
+        const dy = vNode.y - uNode.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const nx = -dy / dist;
+        const ny = dx / dist;
+
+        // Curvatura distinta para pares bidirecionais (sem sobreposição!)
+        const offset = isBidirectional ? 32 : 0;
+        const midX = (uNode.x + vNode.x) / 2 + nx * offset;
+        const midY = (uNode.y + vNode.y) / 2 + ny * offset;
+
+        const startPt = intersectRectBorder(uNode.x, uNode.y, NODE_W, NODE_H, midX, midY);
+        const endPt = intersectRectBorder(vNode.x, vNode.y, NODE_W, NODE_H, midX, midY);
+
+        // Pequeno recuo na chegada para a ponta da seta ficar nítida fora da borda
+        const tx = endPt.x - midX;
+        const ty = endPt.y - midY;
+        const tLen = Math.hypot(tx, ty) || 1;
+        const ex = endPt.x - (tx / tLen) * 3;
+        const ey = endPt.y - (ty / tLen) * 3;
+
+        const d = `M ${startPt.x.toFixed(1)} ${startPt.y.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+        const lx = 0.25 * startPt.x + 0.5 * midX + 0.25 * ex;
+        const ly = 0.25 * startPt.y + 0.5 * midY + 0.25 * ey;
+        return { d, lx, ly, isLoop: false };
+      }
+
+      /* =====================================================================
+         7. RENDERIZAÇÃO COMPLETA (SVG, PAINÉIS, MATRIZ, CONJUNTOS)
+         ===================================================================== */
+      function renderAll() {
+        lastAnalysis = analyzeRelation(state.nodes, state.edges);
+        renderSVG();
+        renderEdgeDropdowns();
+        renderSelectedNodeEditor();
+        renderStructuralCard(lastAnalysis);
+        renderPropertiesPanel(lastAnalysis);
+        renderMatrix(lastAnalysis);
+        renderFormalSets(lastAnalysis);
+        updateCounters();
+      }
+
+      function updateCounters() {
+        const lbl = document.getElementById("crud-count-lbl");
+        if (lbl) lbl.textContent = `${state.nodes.length} nós • ${state.edges.size} arestas`;
+        const evalLbl = document.getElementById("eval-time-lbl");
+        if (evalLbl && lastAnalysis) evalLbl.textContent = `Análise: ${lastAnalysis.elapsedMs} ms`;
+      }
+
+      function renderSVG() {
+        const witnessLayer = document.getElementById("svg-witness-layer");
+        const edgesLayer = document.getElementById("svg-edges-layer");
+        const nodesLayer = document.getElementById("svg-nodes-layer");
+        if (!edgesLayer || !nodesLayer) return;
+
+        // 1. Camada de testemunhas (pares faltantes quando usuário passa o mouse em propriedade violada)
+        let witnessHtml = "";
+        if (state.witnessOverlay && state.witnessOverlay.missing) {
+          state.witnessOverlay.missing.forEach(([u, v]) => {
+            if (state.edges.has(edgeKey(u, v))) return;
+            const nu = nodeById(u), nv = nodeById(v);
+            if (!nu || !nv) return;
+            const hasRev = u !== v && state.edges.has(edgeKey(v, u));
+            const geom = computeEdgeGeometry(nu, nv, hasRev);
+            witnessHtml += `<path d="${geom.d}" class="edge-path witness-missing" marker-end="url(#arr-miss)" />`;
+          });
+        }
+        // Também destacar célula hoverada da matriz se val=0
+        if (state.hoverCell && !state.edges.has(edgeKey(state.hoverCell.u, state.hoverCell.v))) {
+          const nu = nodeById(state.hoverCell.u), nv = nodeById(state.hoverCell.v);
+          if (nu && nv) {
+            const hasRev = nu.id !== nv.id && state.edges.has(edgeKey(nv.id, nu.id));
+            const geom = computeEdgeGeometry(nu, nv, hasRev);
+            witnessHtml += `<path d="${geom.d}" class="edge-path witness-missing" marker-end="url(#arr-miss)" />`;
+          }
+        }
+        witnessLayer.innerHTML = witnessHtml;
+
+        // 2. Camada de arestas existentes
+        const violSet = new Set();
+        if (state.witnessOverlay && state.witnessOverlay.violating) {
+          state.witnessOverlay.violating.forEach(([u, v]) => violSet.add(edgeKey(u, v)));
+        }
+
+        let edgesHtml = "";
+        for (const k of state.edges) {
+          const [u, v] = parseEdgeKey(k);
+          const nu = nodeById(u), nv = nodeById(v);
+          if (!nu || !nv) continue;
+
+          const isLoop = u === v;
+          const hasRev = !isLoop && state.edges.has(edgeKey(v, u));
+          const geom = computeEdgeGeometry(nu, nv, hasRev);
+
+          const isHoveredEdge = state.hoverEdgeKey === k ||
+            (state.hoverCell && state.hoverCell.u === u && state.hoverCell.v === v);
+          const isIncidentToHoverNode = state.hoverNodeId && (u === state.hoverNodeId || v === state.hoverNodeId);
+          const isViol = violSet.has(k);
+
+          let cls = "edge-path";
+          let marker = "url(#arr-normal)";
+          if (isLoop) { cls += " selfloop"; marker = "url(#arr-loop)"; }
+          else if (hasRev) { cls += " bidirectional"; marker = "url(#arr-bi)"; }
+
+          if (isViol) {
+            cls += " violating";
+            marker = "url(#arr-viol)";
+          } else if (isHoveredEdge || isIncidentToHoverNode) {
+            cls += " highlighted";
+            marker = "url(#arr-hl)";
+          } else if (state.hoverNodeId && !isIncidentToHoverNode) {
+            cls += " dimmed";
+          }
+
+          edgesHtml += `
+            <g class="edge-group" data-edge="${escapeHtml(k)}">
+              <path d="${geom.d}" class="${cls}" marker-end="${marker}" />
+              <path d="${geom.d}" class="edge-hit" data-edge="${escapeHtml(k)}" />
+            </g>
+          `;
+        }
+        edgesLayer.innerHTML = edgesHtml;
+
+        // 3. Camada de vértices
+        let nodesHtml = "";
+        for (const n of state.nodes) {
+          const st = CATEGORY_STYLE[n.cat] || CATEGORY_STYLE.sensor;
+          const isSelected = state.originNodeId === n.id || state.selectedNodeId === n.id;
+          const isHovered = state.hoverNodeId === n.id;
+
+          let gCls = "node-group";
+          if (isSelected) gCls += " selected";
+          if (isHovered) gCls += " hovered";
+
+          // Se houver hover em nó, atenua nós não adjacentes
+          if (state.hoverNodeId && state.hoverNodeId !== n.id) {
+            const connected = state.edges.has(edgeKey(state.hoverNodeId, n.id)) ||
+                              state.edges.has(edgeKey(n.id, state.hoverNodeId));
+            if (!connected) gCls += " dimmed";
+          }
+
+          const hasLoop = state.edges.has(edgeKey(n.id, n.id));
+          const loopBadge = hasLoop
+            ? `<circle cx="${(n.x + NODE_W / 2 - 8).toFixed(1)}" cy="${(n.y - NODE_H / 2 + 8).toFixed(1)}" r="4.2" fill="#10b981" stroke="#030812" stroke-width="1.2" title="Possui auto-laço" />`
+            : "";
+
+          nodesHtml += `
+            <g class="${gCls}" data-node="${escapeHtml(n.id)}">
+              <rect x="${(n.x - NODE_W / 2).toFixed(1)}" y="${(n.y - NODE_H / 2).toFixed(1)}"
+                    width="${NODE_W}" height="${NODE_H}" class="node-card"
+                    fill="${st.fill}" stroke="${st.stroke}" />
+              <text x="${n.x.toFixed(1)}" y="${(n.y - 3).toFixed(1)}" class="node-tag">${escapeHtml(n.tag)}</text>
+              <text x="${n.x.toFixed(1)}" y="${(n.y + 12).toFixed(1)}" class="node-role">${escapeHtml(n.role)}</text>
+              ${loopBadge}
+            </g>
+          `;
+        }
+        nodesLayer.innerHTML = nodesHtml;
+      }
+
+      function renderEdgeDropdowns() {
+        const fromSel = document.getElementById("sel-edge-from");
+        const toSel = document.getElementById("sel-edge-to");
+        if (!fromSel || !toSel) return;
+
+        const prevFrom = fromSel.value;
+        const prevTo = toSel.value;
+
+        if (state.nodes.length === 0) {
+          fromSel.innerHTML = '<option value="">(Sem vértices)</option>';
+          toSel.innerHTML = '<option value="">(Sem vértices)</option>';
+          return;
+        }
+
+        const opts = state.nodes.map(n =>
+          `<option value="${escapeHtml(n.id)}">${escapeHtml(n.tag)} — ${escapeHtml(n.role)}</option>`
+        ).join("");
+        fromSel.innerHTML = opts;
+        toSel.innerHTML = opts;
+
+        if (nodeById(prevFrom)) fromSel.value = prevFrom;
+        if (nodeById(prevTo)) toSel.value = prevTo;
+        else if (state.nodes.length > 1) toSel.value = state.nodes[1].id;
+      }
+
+      function renderSelectedNodeEditor() {
+        const n = nodeById(state.selectedNodeId);
+        const title = document.getElementById("edit-node-title");
+        const tagInp = document.getElementById("edit-node-tag");
+        const catSel = document.getElementById("edit-node-cat");
+        const roleInp = document.getElementById("edit-node-role");
+        const btnSave = document.getElementById("btn-save-node");
+        const btnDel = document.getElementById("btn-del-node");
+
+        if (!n) {
+          title.textContent = "Nenhum (clique em um nó no grafo)";
+          tagInp.value = ""; roleInp.value = "";
+          tagInp.disabled = catSel.disabled = roleInp.disabled = btnSave.disabled = btnDel.disabled = true;
+          return;
+        }
+        title.textContent = `${n.tag} (${n.role})`;
+        tagInp.value = n.tag;
+        catSel.value = n.cat;
+        roleInp.value = n.role;
+        tagInp.disabled = catSel.disabled = roleInp.disabled = btnSave.disabled = btnDel.disabled = false;
+      }
+
+      function renderStructuralCard(a) {
+        const badgesEl = document.getElementById("struct-badges");
+        const detailEl = document.getElementById("struct-detail");
+        if (!badgesEl || !detailEl) return;
+
+        if (a.n === 0) {
+          badgesEl.innerHTML = '<span class="struct-pill none">Conjunto A Vazio</span>';
+          detailEl.innerHTML = "Adicione pelo menos 1 vértice (equipamento/estado da esteira) para classificar a relação.";
+          return;
+        }
+
+        const badges = [];
+        const details = [];
+
+        if (a.isEquivalence) {
+          badges.push('<span class="struct-pill equiv">⚖️ RELAÇÃO DE EQUIVALÊNCIA</span>');
+          const clsStr = a.eqClasses.map(c => `{${c.map(tagOf).join(", ")}}`).join(" , ");
+          details.push(`<strong>Equivalência satisfeita:</strong> Reflexiva, Simétrica e Transitiva. Partição em <strong>${a.eqClasses.length}</strong> classe(s): <code>${escapeHtml(clsStr)}</code>.`);
+        }
+
+        if (a.isTotalOrder) {
+          badges.push('<span class="struct-pill total">📏 ORDEM TOTAL (CADEIA)</span>');
+          badges.push('<span class="struct-pill poset">🪜 ORDEM PARCIAL (POSET)</span>');
+          const chainStr = a.totalChain.map(tagOf).join(" ⪯ ");
+          details.push(`<strong>Ordem Total verificada:</strong> Poset onde todos os ${a.n * (a.n - 1) / 2} pares distintos são comparáveis. Cadeia: <code>${escapeHtml(chainStr)}</code>.`);
+        } else if (a.isPartialOrder) {
+          badges.push('<span class="struct-pill poset">🪜 ORDEM PARCIAL (POSET)</span>');
+          const incPreview = a.incomparablePairs.slice(0, 4).map(([u, v]) => `${tagOf(u)} ∥ ${tagOf(v)}`).join(", ");
+          const extra = a.incomparablePairs.length > 4 ? ` (+${a.incomparablePairs.length - 4})` : "";
+          details.push(
+            `<strong>Poset verificado</strong> (Reflexiva ∧ Antissimétrica ∧ Transitiva). ` +
+            `Minimais: <code>${escapeHtml(a.minimals.map(tagOf).join(", "))}</code> | Maximais: <code>${escapeHtml(a.maximals.map(tagOf).join(", "))}</code>.<br>` +
+            `<strong>Não é Ordem Total:</strong> existem ${a.incomparablePairs.length} par(es) incomparável(is): <code>${escapeHtml(incPreview + extra)}</code>.`
+          );
+        }
+
+        if (!a.isEquivalence && !a.isPartialOrder) {
+          badges.push('<span class="struct-pill none">✖ NENHUMA CLASSIFICAÇÃO (NÃO É POSET NEM EQUIVALÊNCIA)</span>');
+          const reasons = [];
+          if (!a.reflexive) reasons.push("não é Reflexiva");
+          if (!a.transitive) reasons.push("não é Transitiva");
+          if (!a.symmetric && !a.antisymmetric) reasons.push("não é Simétrica nem Antissimétrica");
+          else if (!a.symmetric) reasons.push("não é Simétrica (impede Equivalência)");
+          else if (!a.antisymmetric) reasons.push("não é Antissimétrica (impede Ordem Parcial)");
+          details.push(`Para configurar <strong>Ordem Parcial</strong> (Refl+Antissim+Trans) ou <strong>Equivalência</strong> (Refl+Sim+Trans), corrija: ${reasons.join("; ")}.`);
+        }
+
+        badgesEl.innerHTML = badges.join("");
+        detailEl.innerHTML = details.join("<br>");
+      }
+
+      function renderPropertiesPanel(a) {
+        const list = document.getElementById("props-list");
+        const bonus = document.getElementById("bonus-props-row");
+        if (!list) return;
+
+        if (a.n === 0) {
+          list.innerHTML = '<div class="prop-card"><div class="prop-reason">Adicione vértices para analisar Reflexividade, Simetria, Antissimetria e Transitividade.</div></div>';
+          bonus.innerHTML = "";
+          return;
+        }
+
+        // 1. Reflexiva
+        const refReason = a.reflexive
+          ? `Todos os ${a.n} vértices possuem auto-laço (a, a) ∈ R.`
+          : `Faltam ${a.missingLoops.length} auto-laço(s): ${a.missingLoops.slice(0, 4).map(id => `(${tagOf(id)}, ${tagOf(id)})`).join(", ")}${a.missingLoops.length > 4 ? ` (+${a.missingLoops.length - 4})` : ""}.`;
+        const refWitness = { missing: a.missingLoops.map(id => [id, id]), violating: [] };
+
+        // 2. Simétrica
+        const symReason = a.symmetric
+          ? (state.edges.size === 0 ? "Relação vazia: vacuamente simétrica." : "Toda aresta u → v possui a recíproca v → u.")
+          : `Faltam ${a.missingSym.length} retorno(s): ${a.missingSym.slice(0, 3).map(p => `(${tagOf(p.v)}, ${tagOf(p.u)}) p/ (${tagOf(p.u)}, ${tagOf(p.v)})`).join("; ")}${a.missingSym.length > 3 ? ` (+${a.missingSym.length - 3})` : ""}.`;
+        const symWitness = { missing: a.missingSym.map(p => [p.v, p.u]), violating: [] };
+
+        // 3. Antissimétrica
+        const antiReason = a.antisymmetric
+          ? `Nenhum par bidirecional entre vértices distintos.${a.presentLoops.length ? ` (${a.presentLoops.length} auto-laço(s) permitido(s)).` : ""}`
+          : `Violação em ${a.antiViolations.length} par(es) distinto(s): ${a.antiViolations.slice(0, 3).map(p => `(${tagOf(p.u)} ↔ ${tagOf(p.v)})`).join(", ")}${a.antiViolations.length > 3 ? ` (+${a.antiViolations.length - 3})` : ""}.`;
+        const antiWitness = {
+          missing: [],
+          violating: a.antiViolations.flatMap(p => [[p.u, p.v], [p.v, p.u]])
+        };
+
+        // 4. Transitiva
+        const transReason = a.transitive
+          ? "Todo caminho u → b → v possui o atalho direto (u, v) ∈ R."
+          : `Faltam ${a.missingTrans.length} atalho(s): ${a.missingTrans.slice(0, 2).map(t => `(${tagOf(t.u)}, ${tagOf(t.v)}) via ${tagOf(t.u)}→${tagOf(t.mid)}→${tagOf(t.v)}`).join("; ")}${a.missingTrans.length > 2 ? ` (+${a.missingTrans.length - 2})` : ""}.`;
+        const transWitness = { missing: a.missingTrans.map(t => [t.u, t.v]), violating: [] };
+
+        const items = [
+          { id: "ref", title: "Reflexiva", formula: "∀a ∈ A, (a,a) ∈ R", ok: a.reflexive, reason: refReason, witness: refWitness },
+          { id: "sym", title: "Simétrica", formula: "(a,b) ∈ R ⇒ (b,a) ∈ R", ok: a.symmetric, reason: symReason, witness: symWitness },
+          { id: "anti", title: "Antissimétrica", formula: "(a,b)∧(b,a) ∈ R ⇒ a = b", ok: a.antisymmetric, reason: antiReason, witness: antiWitness },
+          { id: "trans", title: "Transitiva", formula: "(a,b)∧(b,c) ∈ R ⇒ (a,c) ∈ R", ok: a.transitive, reason: transReason, witness: transWitness }
+        ];
+
+        window.__propWitnesses = {};
+        list.innerHTML = items.map(it => {
+          window.__propWitnesses[it.id] = it.witness;
+          return `
+            <div class="prop-card ${it.ok ? "pass" : "fail"}"
+                 onmouseenter="window.setWitness('${it.id}')"
+                 onmouseleave="window.clearWitness()">
+              <div class="prop-card-top">
+                <div>
+                  <span class="prop-title">${it.title}</span>
+                  <span class="prop-formula"> • ${it.formula}</span>
+                </div>
+                <span class="prop-badge ${it.ok ? "pass" : "fail"}">${it.ok ? "✔ SIM" : "✖ NÃO"}</span>
+              </div>
+              <div class="prop-reason">${escapeHtml(it.reason)}</div>
+            </div>
+          `;
+        }).join("");
+
+        bonus.innerHTML = `
+          <div class="mini-prop">
+            <span>Irreflexiva (∀a, (a,a)∉R)</span>
+            <strong style="color:${a.irreflexive ? "#34d399" : "#94a3b8"};">${a.irreflexive ? "SIM" : "NÃO"}</strong>
+          </div>
+          <div class="mini-prop">
+            <span>Assimétrica (Antissim ∧ Irrefl)</span>
+            <strong style="color:${a.asymmetric ? "#34d399" : "#94a3b8"};">${a.asymmetric ? "SIM" : "NÃO"}</strong>
+          </div>
+        `;
+      }
+
+      function renderMatrix() {
+        const cont = document.getElementById("matrix-container");
+        if (!cont) return;
+
+        if (state.nodes.length === 0) {
+          cont.innerHTML = '<div style="text-align:center; padding:1.25rem; font-family:var(--font-mono); font-size:0.76rem; color:#64748b;">Matriz M_R vazia (nenhum vértice cadastrado).</div>';
+          return;
+        }
+
+        let html = '<table class="mr-table"><thead><tr><th>M<sub>R</sub></th>';
+        for (const col of state.nodes) {
+          html += `<th class="col-hdr" title="${escapeHtml(col.tag)}: ${escapeHtml(col.role)}">${escapeHtml(col.tag)}</th>`;
+        }
+        html += "</tr></thead><tbody>";
+
+        for (const row of state.nodes) {
+          html += `<tr><th class="row-hdr" title="${escapeHtml(row.tag)}: ${escapeHtml(row.role)}">${escapeHtml(row.tag)}</th>`;
+          for (const col of state.nodes) {
+            const active = state.edges.has(edgeKey(row.id, col.id));
+            const isDiag = row.id === col.id;
+            const hlRc = state.hoverNodeId && (state.hoverNodeId === row.id || state.hoverNodeId === col.id);
+            const cls = [
+              "mr-cell",
+              active ? "val-1" : "val-0",
+              isDiag ? "diag" : "",
+              hlRc ? "hl-rc" : ""
+            ].filter(Boolean).join(" ");
+            html += `
+              <td class="${cls}"
+                  onclick="window.toggleEdge('${escapeHtml(row.id)}', '${escapeHtml(col.id)}')"
+                  onmouseenter="window.hoverMatrixCell('${escapeHtml(row.id)}', '${escapeHtml(col.id)}')"
+                  onmouseleave="window.clearMatrixHover()"
+                  title="(${escapeHtml(row.tag)}, ${escapeHtml(col.tag)}) = ${active ? 1 : 0}">
+                ${active ? "1" : "0"}
+              </td>
+            `;
+          }
+          html += "</tr>";
+        }
+        html += "</tbody></table>";
+        cont.innerHTML = html;
+      }
+
+      function renderFormalSets(a) {
+        const setAEl = document.getElementById("formal-set-a");
+        const setREl = document.getElementById("formal-set-r");
+
+        setAEl.textContent = a.n > 0 ? `{ ${state.nodes.map(n => n.tag).join(", ")} }` : "∅";
+
+        const pairs = [];
+        for (const u of state.nodes) {
+          for (const v of state.nodes) {
+            if (state.edges.has(edgeKey(u.id, v.id))) {
+              pairs.push({ u: u.id, v: v.id, ut: u.tag, vt: v.tag, loop: u.id === v.id });
+            }
+          }
+        }
+
+        if (pairs.length === 0) {
+          setREl.textContent = "∅ (relação vazia)";
+        } else {
+          setREl.innerHTML = "{ " + pairs.map(p =>
+            `<span class="pair-chip ${p.loop ? "loop" : ""}" onclick="window.toggleEdge('${escapeHtml(p.u)}', '${escapeHtml(p.v)}')" title="Clique para remover (${escapeHtml(p.ut)}, ${escapeHtml(p.vt)})">(${escapeHtml(p.ut)}, ${escapeHtml(p.vt)})</span>`
+          ).join(" ") + " }";
+        }
+
+        document.getElementById("kpi-n").textContent = a.n;
+        document.getElementById("kpi-m").textContent = pairs.length;
+        document.getElementById("kpi-loops").textContent = a.presentLoops.length;
+        const maxPairs = a.n * a.n;
+        document.getElementById("kpi-dens").textContent = maxPairs > 0 ? `${Math.round((pairs.length / maxPairs) * 100)}%` : "0%";
+      }
+
+      /* =====================================================================
+         8. INTERAÇÃO COM O SVG (ARRASTE DE NÓS, CLIQUE PARA CONECTAR/LAÇO)
+         ===================================================================== */
+      const svgEl = document.getElementById("rel-svg");
+
+      function clientToSvg(clientX, clientY) {
+        const pt = svgEl.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const ctm = svgEl.getScreenCTM();
+        if (!ctm) return { x: 440, y: 235 };
+        const res = pt.matrixTransform(ctm.inverse());
+        return {
+          x: Math.max(62, Math.min(818, res.x)),
+          y: Math.max(46, Math.min(436, res.y))
+        };
+      }
+
+      svgEl.addEventListener("pointerdown", (e) => {
+        const nodeGroup = e.target.closest(".node-group");
+        if (nodeGroup) {
+          const nid = nodeGroup.getAttribute("data-node");
+          const n = nodeById(nid);
+          if (!n) return;
+          const svgPt = clientToSvg(e.clientX, e.clientY);
+          state.drag = {
+            active: true,
+            nodeId: nid,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            offsetX: n.x - svgPt.x,
+            offsetY: n.y - svgPt.y,
+            moved: false
+          };
+          if (svgEl.setPointerCapture) {
+            try { svgEl.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          return;
+        }
+
+        const edgeHit = e.target.closest(".edge-hit");
+        if (edgeHit) {
+          const k = edgeHit.getAttribute("data-edge");
+          const [u, v] = parseEdgeKey(k);
+          window.toggleEdge(u, v);
+          return;
+        }
+
+        // Clique no fundo vazio
+        if (state.interactionMode === "add_node") {
+          const pt = clientToSvg(e.clientX, e.clientY);
+          createNodeAt(pt.x, pt.y);
+        } else if (state.originNodeId) {
+          state.originNodeId = null;
+          setBanner("Seleção de origem cancelada.");
+          renderSVG();
+        }
+      });
+
+      svgEl.addEventListener("pointermove", (e) => {
+        if (state.drag.active && state.drag.nodeId) {
+          const distPx = Math.hypot(e.clientX - state.drag.startClientX, e.clientY - state.drag.startClientY);
+          if (distPx > 5) state.drag.moved = true;
+          if (state.drag.moved) {
+            const pt = clientToSvg(e.clientX, e.clientY);
+            const n = nodeById(state.drag.nodeId);
+            if (n) {
+              n.x = Math.max(62, Math.min(818, pt.x + state.drag.offsetX));
+              n.y = Math.max(46, Math.min(436, pt.y + state.drag.offsetY));
+              renderSVG();
+            }
+          }
+          return;
+        }
+
+        // Hover highlight em nós e arestas
+        const nodeGroup = e.target.closest(".node-group");
+        const edgeHit = e.target.closest(".edge-hit");
+        const newHoverNode = nodeGroup ? nodeGroup.getAttribute("data-node") : null;
+        const newHoverEdge = !newHoverNode && edgeHit ? edgeHit.getAttribute("data-edge") : null;
+
+        if (newHoverNode !== state.hoverNodeId || newHoverEdge !== state.hoverEdgeKey) {
+          state.hoverNodeId = newHoverNode;
+          state.hoverEdgeKey = newHoverEdge;
+          const insp = document.getElementById("edge-inspector-pill");
+          if (newHoverNode) {
+            const n = nodeById(newHoverNode);
+            insp.textContent = n ? `Vértice: ${n.tag} (${n.role})` : "";
+          } else if (newHoverEdge) {
+            const [u, v] = parseEdgeKey(newHoverEdge);
+            insp.textContent = `Aresta (${tagOf(u)} → ${tagOf(v)}) ∈ R • Clique para remover`;
+          } else {
+            insp.textContent = "Passe o mouse ou clique em um nó / aresta";
+          }
+          renderSVG();
+        }
+      });
+
+      svgEl.addEventListener("pointerup", (e) => {
+        if (!state.drag.active) return;
+        const { nodeId, moved } = state.drag;
+        state.drag.active = false;
+        state.drag.nodeId = null;
+        if (!moved && nodeId) {
+          handleNodeClick(nodeId);
+        }
+      });
+
+      svgEl.addEventListener("pointerleave", () => {
+        if (state.hoverNodeId || state.hoverEdgeKey) {
+          state.hoverNodeId = null;
+          state.hoverEdgeKey = null;
+          renderSVG();
+        }
+      });
+
+      function handleNodeClick(nid) {
+        const n = nodeById(nid);
+        if (!n) return;
+
+        state.selectedNodeId = nid;
+        renderSelectedNodeEditor();
+
+        if (state.interactionMode === "inspect") {
+          setBanner(`Vértice ${n.tag} (${n.role}) selecionado para inspeção/edição no painel lateral.`);
+          renderSVG();
+          return;
+        }
+
+        // Modo 'connect': 1º clique = origem, 2º clique = destino (ou mesmo nó = auto-laço)
+        if (!state.originNodeId) {
+          state.originNodeId = nid;
+          setBanner(`Origem selecionada: ${n.tag}. Clique no vértice de destino ou clique novamente em ${n.tag} para auto-laço (${n.tag}, ${n.tag}).`);
+          renderSVG();
+        } else {
+          const origin = state.originNodeId;
+          state.originNodeId = null;
+          window.toggleEdge(origin, nid);
+        }
+      }
+
+      function createNodeAt(x, y) {
+        state.nextIdCounter += 1;
+        const num = state.nextIdCounter;
+        const tag = `EQP-${num}`;
+        const id = `u_${Date.now()}_${num}`;
+        state.nodes.push({
+          id,
+          tag,
+          role: "Novo Equipamento FMS",
+          cat: "sensor",
+          x: Math.round(x),
+          y: Math.round(y)
+        });
+        state.selectedNodeId = id;
+        window.setInteractionMode("connect");
+        showToast(`Vértice ${tag} adicionado! Edite a tag/função na aba Vértices.`, "success");
+        setBanner(`Vértice ${tag} criado em (${Math.round(x)}, ${Math.round(y)}).`);
+        renderAll();
+      }
+
+      /* =====================================================================
+         9. AÇÕES EXPOSTAS (CRUD, FECHOS, PRESETS, LAYOUT)
+         ===================================================================== */
+      window.loadPreset = function (presetKey) {
+        const p = PRESETS[presetKey];
+        if (!p) return;
+        state.currentPreset = presetKey;
+        state.nodes = p.nodes.map(n => ({ ...n }));
+        state.edges = new Set(p.edges.map(([u, v]) => edgeKey(u, v)));
+        state.originNodeId = null;
+        state.selectedNodeId = state.nodes[0]?.id || null;
+        state.witnessOverlay = null;
+
+        document.querySelectorAll(".scenario-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.getAttribute("data-preset") === presetKey);
+        });
+        setBanner(p.banner);
+        renderAll();
+      };
+
+      window.resetToDefault = function () {
+        window.loadPreset("fms_default");
+        showToast("Cenário padrão da Célula FMS restaurado.", "info");
+      };
+
+      window.clearEdges = function () {
+        state.edges.clear();
+        state.originNodeId = null;
+        state.witnessOverlay = null;
+        setBanner("Todas as arestas foram removidas. Os vértices foram mantidos.");
+        showToast("Arestas limpas.", "warn");
+        renderAll();
+      };
+
+      window.clearAll = function () {
+        state.nodes = [];
+        state.edges.clear();
+        state.originNodeId = null;
+        state.selectedNodeId = null;
+        state.witnessOverlay = null;
+        setBanner("Grafo limpo. Use 'Novo Nó no Canvas' ou a aba Vértices para construir do zero.");
+        showToast("Grafo completamente limpo.", "warn");
+        renderAll();
+      };
+
+      window.setInteractionMode = function (mode) {
+        state.interactionMode = mode;
+        state.originNodeId = null;
+        document.getElementById("mode-connect").classList.toggle("active", mode === "connect");
+        document.getElementById("mode-add-node").classList.toggle("active", mode === "add_node");
+        document.getElementById("mode-inspect").classList.toggle("active", mode === "inspect");
+
+        const badge = document.getElementById("selection-badge");
+        if (mode === "connect") {
+          badge.textContent = "Modo: Conectar / Arrastar";
+          setBanner("Modo Conectar ativo: arraste nós para mover ou clique em origem → destino (2× mesmo nó = auto-laço).");
+        } else if (mode === "add_node") {
+          badge.textContent = "Modo: Clique no Canvas para Inserir Nó";
+          setBanner("Clique em qualquer área livre do canvas para posicionar um novo vértice da planta.");
+        } else {
+          badge.textContent = "Modo: Selecionar / Editar Nó";
+          setBanner("Clique em um vértice para editá-lo na aba Vértices sem criar arestas acidentalmente.");
+        }
+        renderSVG();
+      };
+
+      window.switchCrudTab = function (tab) {
+        state.crudTab = tab;
+        document.getElementById("tab-edges-btn").classList.toggle("active", tab === "edges");
+        document.getElementById("tab-nodes-btn").classList.toggle("active", tab === "nodes");
+        document.getElementById("crud-panel-edges").style.display = tab === "edges" ? "block" : "none";
+        document.getElementById("crud-panel-nodes").style.display = tab === "nodes" ? "block" : "none";
+      };
+
+      window.toggleEdge = function (u, v) {
+        if (!nodeById(u) || !nodeById(v)) return;
+        const k = edgeKey(u, v);
+        if (state.edges.has(k)) {
+          state.edges.delete(k);
+          setBanner(`Aresta (${tagOf(u)}, ${tagOf(v)}) removida de R.`);
+        } else {
+          state.edges.add(k);
+          setBanner(`Aresta (${tagOf(u)}, ${tagOf(v)}) adicionada a R${u === v ? " (auto-laço)" : ""}.`);
+        }
+        renderAll();
+      };
+
+      window.addEdgeFromForm = function () {
+        const u = document.getElementById("sel-edge-from").value;
+        const v = document.getElementById("sel-edge-to").value;
+        if (!u || !v) return showToast("Selecione origem e destino válidos.", "warn");
+        const k = edgeKey(u, v);
+        if (state.edges.has(k)) return showToast(`Aresta (${tagOf(u)}, ${tagOf(v)}) já existe em R.`, "info");
+        state.edges.add(k);
+        showToast(`Aresta (${tagOf(u)} → ${tagOf(v)}) adicionada.`, "success");
+        renderAll();
+      };
+
+      window.removeEdgeFromForm = function () {
+        const u = document.getElementById("sel-edge-from").value;
+        const v = document.getElementById("sel-edge-to").value;
+        const k = edgeKey(u, v);
+        if (!state.edges.has(k)) return showToast(`Aresta (${tagOf(u)}, ${tagOf(v)}) não está em R.`, "warn");
+        state.edges.delete(k);
+        showToast(`Aresta (${tagOf(u)} → ${tagOf(v)}) removida.`, "info");
+        renderAll();
+      };
+
+      window.addBidirectionalFromForm = function () {
+        const u = document.getElementById("sel-edge-from").value;
+        const v = document.getElementById("sel-edge-to").value;
+        if (!u || !v) return showToast("Selecione origem e destino válidos.", "warn");
+        state.edges.add(edgeKey(u, v));
+        state.edges.add(edgeKey(v, u));
+        showToast(`Par bidirecional (${tagOf(u)} ↔ ${tagOf(v)}) adicionado!`, "success");
+        renderAll();
+      };
+
+      window.addSelfLoopFromForm = function () {
+        const u = document.getElementById("sel-edge-from").value;
+        if (!u) return showToast("Selecione um vértice em Origem (u).", "warn");
+        state.edges.add(edgeKey(u, u));
+        showToast(`Auto-laço (${tagOf(u)}, ${tagOf(u)}) adicionado!`, "success");
+        renderAll();
+      };
+
+      window.applyClosure = function (type) {
+        if (state.nodes.length === 0) return showToast("Adicione vértices primeiro.", "warn");
+        let added = 0;
+        if (type === "reflexive") {
+          for (const n of state.nodes) {
+            const k = edgeKey(n.id, n.id);
+            if (!state.edges.has(k)) { state.edges.add(k); added++; }
+          }
+          showToast(`Fecho Reflexivo aplicado (+${added} auto-laço(s)).`, "success");
+        } else if (type === "symmetric") {
+          const toAdd = [];
+          for (const k of state.edges) {
+            const [u, v] = parseEdgeKey(k);
+            const rev = edgeKey(v, u);
+            if (!state.edges.has(rev)) toAdd.push(rev);
+          }
+          toAdd.forEach(k => { if (!state.edges.has(k)) { state.edges.add(k); added++; } });
+          showToast(`Fecho Simétrico aplicado (+${added} aresta(s) de retorno).`, "success");
+        } else if (type === "transitive") {
+          // Algoritmo de Warshall
+          const ids = state.nodes.map(n => n.id);
+          for (const mid of ids) {
+            for (const u of ids) {
+              if (!state.edges.has(edgeKey(u, mid))) continue;
+              for (const v of ids) {
+                if (state.edges.has(edgeKey(mid, v))) {
+                  const k = edgeKey(u, v);
+                  if (!state.edges.has(k)) { state.edges.add(k); added++; }
+                }
+              }
+            }
+          }
+          showToast(`Fecho Transitivo (Warshall) aplicado (+${added} atalho(s)).`, "success");
+        }
+        renderAll();
+      };
+
+      window.addNodeFromForm = function () {
+        const tagInp = document.getElementById("inp-node-tag");
+        const roleInp = document.getElementById("inp-node-role");
+        const catSel = document.getElementById("sel-node-cat");
+
+        const rawTag = tagInp.value.trim();
+        if (!rawTag) return showToast("Informe a Tag / ID do novo vértice.", "warn");
+        if (state.nodes.some(n => n.tag.toLowerCase() === rawTag.toLowerCase())) {
+          return showToast(`Já existe um vértice com a tag "${rawTag}".`, "error");
+        }
+
+        const role = roleInp.value.trim() || "Equipamento FMS";
+        state.nextIdCounter += 1;
+        const id = `u_${Date.now()}_${state.nextIdCounter}`;
+
+        // Posição em espiral livre no centro do canvas
+        const idx = state.nodes.length;
+        const angle = idx * 0.85;
+        const rad = 110 + (idx % 3) * 45;
+        const x = Math.max(85, Math.min(795, Math.round(440 + rad * Math.cos(angle))));
+        const y = Math.max(65, Math.min(410, Math.round(235 + rad * Math.sin(angle) * 0.72)));
+
+        state.nodes.push({ id, tag: rawTag, role, cat: catSel.value, x, y });
+        state.selectedNodeId = id;
+        tagInp.value = "";
+        roleInp.value = "";
+        showToast(`Vértice ${rawTag} incluído em A!`, "success");
+        renderAll();
+      };
+
+      window.saveSelectedNode = function () {
+        const n = nodeById(state.selectedNodeId);
+        if (!n) return;
+        const newTag = document.getElementById("edit-node-tag").value.trim();
+        const newRole = document.getElementById("edit-node-role").value.trim();
+        const newCat = document.getElementById("edit-node-cat").value;
+
+        if (!newTag) return showToast("A Tag do vértice não pode ficar vazia.", "warn");
+        if (state.nodes.some(other => other.id !== n.id && other.tag.toLowerCase() === newTag.toLowerCase())) {
+          return showToast(`Já existe outro vértice com a tag "${newTag}".`, "error");
+        }
+        n.tag = newTag;
+        n.role = newRole || n.role;
+        n.cat = newCat;
+        showToast(`Vértice ${n.tag} atualizado.`, "success");
+        renderAll();
+      };
+
+      window.deleteSelectedNode = function () {
+        const n = nodeById(state.selectedNodeId);
+        if (!n) return;
+        const removedTag = n.tag;
+        state.nodes = state.nodes.filter(x => x.id !== n.id);
+
+        // Remove todas as arestas incidentes sem deixar referências órfãs
+        for (const k of [...state.edges]) {
+          const [u, v] = parseEdgeKey(k);
+          if (u === n.id || v === n.id) state.edges.delete(k);
+        }
+        if (state.originNodeId === n.id) state.originNodeId = null;
+        state.selectedNodeId = state.nodes[0]?.id || null;
+        showToast(`Vértice ${removedTag} e suas arestas incidentes foram removidos.`, "info");
+        renderAll();
+      };
+
+      window.autoLayout = function () {
+        const n = state.nodes.length;
+        if (n === 0) return;
+        const cx = 440, cy = 242;
+        const rx = Math.min(340, 170 + n * 18);
+        const ry = Math.min(172, 105 + n * 8);
+        state.nodes.forEach((node, i) => {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          node.x = Math.round(cx + rx * Math.cos(ang));
+          node.y = Math.round(cy + ry * Math.sin(ang));
+        });
+        showToast("Layout circular reorganizado.", "info");
+        renderSVG();
+      };
+
+      window.setWitness = function (propId) {
+        if (window.__propWitnesses && window.__propWitnesses[propId]) {
+          state.witnessOverlay = window.__propWitnesses[propId];
+          renderSVG();
+        }
+      };
+
+      window.clearWitness = function () {
+        state.witnessOverlay = null;
+        renderSVG();
+      };
+
+      window.hoverMatrixCell = function (u, v) {
+        state.hoverCell = { u, v };
+        const insp = document.getElementById("edge-inspector-pill");
+        const active = state.edges.has(edgeKey(u, v));
+        if (insp) insp.textContent = `Matriz M_R[${tagOf(u)}, ${tagOf(v)}] = ${active ? 1 : 0} • Clique p/ alternar`;
+        renderSVG();
+      };
+
+      window.clearMatrixHover = function () {
+        state.hoverCell = null;
+        const insp = document.getElementById("edge-inspector-pill");
+        if (insp) insp.textContent = "Passe o mouse ou clique em um nó / aresta";
+        renderSVG();
+      };
+
+      // Atalho Escape (cancela seleção) e Delete (remove vértice selecionado) fora de inputs
+      document.addEventListener("keydown", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+        if (e.key === "Escape" && state.originNodeId) {
+          state.originNodeId = null;
+          setBanner("Seleção de origem cancelada.");
+          renderSVG();
+        } else if (e.key === "Delete" && state.selectedNodeId) {
+          window.deleteSelectedNode();
+        }
+      });
+
+      /* =====================================================================
+         10. INICIALIZAÇÃO
+         ===================================================================== */
+      window.loadPreset("fms_default");
+    })();
+  </script>
+</body>
+</html>
